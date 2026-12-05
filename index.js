@@ -10,6 +10,7 @@
  * - Optional M0 probes when config.probes === true
  */
 
+import { Config } from './lib/config-schema.js'
 import { resolveConfig } from './lib/config.js'
 import { registerOverdriveProjection } from './lib/store.js'
 import { createRuntime } from './lib/scheduler.js'
@@ -21,6 +22,8 @@ import { registerProbes } from './lib/probes.js'
 import { OVERDRIVE_PROJECTION_KEY } from './lib/events.js'
 
 export const name = 'dsh-overdrive'
+
+export { Config }
 
 export const inject = [
   'tools',

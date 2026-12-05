@@ -118,6 +118,33 @@ const registeredSlots = []
 const locales = []
 const executedCommands = []
 const selectedPanels = []
+const settingsMutations = []
+const settingsSnapshot = {
+  status: 'ready',
+  value: {
+    maxRunsPerSession: 1,
+    maxSteps: 12,
+    maxAgents: 4,
+    maxConcurrency: 2,
+    defaultMaxTokens: 200000,
+    defaultMaxWallClockSec: 1800,
+    artifactInlineBytes: 16384,
+    maxInputChars: 20000,
+    retentionDays: 30,
+    probes: false,
+  },
+  user: {},
+  revision: 1,
+  writable: true,
+}
+const settingsForm = {
+  getSnapshot: () => settingsSnapshot,
+  subscribe: () => () => {},
+  async mutate(ops, revision) {
+    settingsMutations.push({ ops, revision })
+    return true
+  },
+}
 
 const ctx = {
   logger: { info() {}, warn() {}, error() {} },
@@ -146,6 +173,16 @@ const ctx = {
       selectedPanels.push(id)
     },
   },
+  configForms: {
+    get(namespace) {
+      assert.equal(namespace, 'dsh-overdrive')
+      return settingsForm
+    },
+    whileServed(namespaces, register) {
+      assert.ok(namespaces.includes('dsh-overdrive'))
+      return register(new Set(namespaces))
+    },
+  },
   slots: {
     inject(_name, factory) {
       const res = factory()
@@ -171,11 +208,16 @@ const reportSlot = registeredSlots.find((s) => s.options.name === 'tool.call.too
 const mainSlot = registeredSlots.find((s) => s.options.name === 'main' && s.options.key === 'overdrive')
 const sidebarSlot = registeredSlots.find((s) => s.options.name === 'sidebar.panellist' && s.options.id === 'overdrive')
 
+const settingsSectionSlot = registeredSlots.find((s) => s.options.name === 'settings.section' && s.options.id === 'overdrive')
+const rowConfigSlot = registeredSlots.find((s) => s.options.name === 'plugins.row.config' && s.options.key === 'dsh-overdrive#dsh-overdrive')
+
 assert.ok(planSlot, 'overdrive_plan toolview registered')
 assert.ok(startSlot, 'overdrive_start toolview registered')
 assert.ok(reportSlot, 'overdrive_report toolview registered')
 assert.ok(mainSlot, 'main CommandCenter slot registered')
 assert.ok(sidebarSlot, 'sidebar.panellist entry registered')
+assert.ok(settingsSectionSlot, 'settings.section entry registered')
+assert.ok(rowConfigSlot, 'plugins.row.config entry registered')
 ok('all client slots and locale dictionaries register cleanly')
 
 // Test PlanCard rendering & callbacks
@@ -381,6 +423,69 @@ ok('all client slots and locale dictionaries register cleanly')
   closeBtn.props.onClick()
   assert.equal(selectedPanels.at(-1), null)
   ok('CommandCenter isolates AgentWindows across runs, renders extreme ledger, and closes cleanly')
+}
+
+// Settings section and Plugins row config
+{
+  const renderSection = () =>
+    renderTree(
+      fakeReact.createElement(settingsSectionSlot.component, { close: () => {} }),
+      fakeReact,
+      'settings',
+    )
+
+  let tree = renderSection()
+  assert.ok(
+    findAll(tree, (n) => n.props?.['data-setting'] === 'maxSteps').length === 1,
+    'settings section renders maxSteps field',
+  )
+  assert.ok(
+    findAll(tree, (n) => n.props?.['data-setting'] === 'retentionDays').length === 1,
+    'settings section renders reserved retentionDays field',
+  )
+
+  const maxStepsDiv = findAll(tree, (n) => n.props?.['data-setting'] === 'maxSteps')[0]
+  const input = maxStepsDiv.children.find((c) => c.type === 'input')
+  assert.ok(input, 'maxSteps number input rendered')
+  input.props.onChange({ target: { value: '20' } })
+
+  tree = renderSection()
+  const saveBtn = findAll(
+    tree,
+    (n) => n.type === 'button' && collectText(n).includes('overdrive.settingsSave'),
+  )[0]
+  assert.ok(saveBtn, 'settings save button rendered')
+  await saveBtn.props.onClick()
+
+  const last = settingsMutations.at(-1)
+  assert.ok(last && last.revision === 1, 'save carries the read revision')
+  assert.ok(
+    last.ops.some((op) => op.op === 'set' && op.path[0] === 'maxSteps' && op.value === 20),
+    'save writes the changed maxSteps value',
+  )
+  ok('settings.section renders all fields and saves a changed value')
+}
+
+{
+  const rowTree = renderTree(
+    fakeReact.createElement(rowConfigSlot.component, {
+      view: 'page',
+      form: { state: settingsSnapshot, mutate: settingsForm.mutate },
+    }),
+    fakeReact,
+    'rowsettings',
+  )
+  assert.ok(
+    findAll(rowTree, (n) => n.props?.['data-setting'] === 'maxAgents').length === 1,
+    'row config renders the shared form',
+  )
+  const summaryTree = renderTree(
+    fakeReact.createElement(rowConfigSlot.component, { view: 'summary' }),
+    fakeReact,
+    'rowsettings-summary',
+  )
+  assert.ok(collectText(summaryTree).includes('overdrive.settingsDesc'), 'row summary renders description')
+  ok('plugins.row.config renders the same form and a summary view')
 }
 
 console.log('\nALL client-sim.mjs CHECKS PASSED')

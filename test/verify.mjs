@@ -22,11 +22,26 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { apply as applyPlugin } from '../index.js'
 import { canonicalize, hashPlan } from '../lib/hash.js'
 import { validatePlan } from '../lib/plan.js'
+import { resolveConfig } from '../lib/config.js'
 import { cleanInlineOutput } from '../lib/dispatch.js'
-import { setDshSessionForTest } from '../lib/dsh.js'
+import { setDshModuleForTest, setDshSessionForTest } from '../lib/dsh.js'
+
+// The Host Config schema imports the Host's Schemastery; tests do not need a
+// real schema, only a module that can build one.
+setDshModuleForTest('@deepseek-ai/schemastery', {
+  default: (() => {
+    const field = () => {
+      const f = {}
+      for (const method of ['step', 'min', 'max', 'default', 'volatile']) f[method] = () => f
+      return f
+    }
+    return { number: field, boolean: field, object: (shape) => ({ shape, meta: {} }) }
+  })(),
+})
+const { Config } = await import('../lib/config-schema.js')
+const { apply: applyPlugin } = await import('../index.js')
 
 function ok(msg) {
   console.log(`ok - ${msg}`)
@@ -43,6 +58,23 @@ const planExtreme = JSON.parse(readFileSync(new URL('./fixtures/plan-extreme.jso
   assert.equal(hashPlan(a), hashPlan(b))
   assert.ok(hashPlan(a).startsWith('sha256:'))
   ok('canonicalize & hashPlan are deterministic and key-order independent')
+}
+
+// 1b. Volatile settings: config facade stays live
+{
+  assert.ok(Config && Config.shape && Config.shape.maxSteps, 'Config schema declares maxSteps')
+  let liveMaxSteps = 1
+  const liveConfig = resolveConfig({
+    maxSteps: { get: () => liveMaxSteps },
+    maxAgents: { get: () => 4 },
+    probes: { get: () => false },
+  })
+  assert.equal(liveConfig.maxSteps, 1)
+  assert.equal(validatePlan(planBasic, liveConfig).ok, false, 'maxSteps=1 rejects the 2-step fixture')
+  liveMaxSteps = 12
+  assert.equal(liveConfig.maxSteps, 12, 'volatile config getter is read live')
+  assert.equal(validatePlan(planBasic, liveConfig).ok, true, 'maxSteps=12 accepts the fixture')
+  ok('resolveConfig returns a live getter facade for volatile settings')
 }
 
 // 2. Plan Validation (12 rules)

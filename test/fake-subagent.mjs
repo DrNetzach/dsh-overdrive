@@ -20,8 +20,19 @@ import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { apply as applyPlugin } from '../index.js'
-import { setDshSessionForTest } from '../lib/dsh.js'
+import { setDshModuleForTest, setDshSessionForTest } from '../lib/dsh.js'
+
+setDshModuleForTest('@deepseek-ai/schemastery', {
+  default: (() => {
+    const field = () => {
+      const f = {}
+      for (const method of ['step', 'min', 'max', 'default', 'volatile']) f[method] = () => f
+      return f
+    }
+    return { number: field, boolean: field, object: (shape) => ({ shape, meta: {} }) }
+  })(),
+})
+const { apply: applyPlugin } = await import('../index.js')
 import { hashPlan } from '../lib/hash.js'
 import { createRunState, recordApproval, transition, updateStep } from '../lib/state.js'
 import { writeRun } from '../lib/events.js'

@@ -1,4 +1,4 @@
-# DSH Overdrive (`dsh-overdrive` v0.4.0)
+# DSH Overdrive (`dsh-overdrive` v0.5.0)
 
 计划驱动、先审批后派发、独立上下文、多模型协作的 DeepSeek Harness (DSH) 双面插件。
 
@@ -17,6 +17,7 @@
 - **单一事实源与检查点恢复**：每次状态变更将完整 `RunState` 快照写入 `plugin:overdrive/run` 会话记录，并投影到 `overdrive` key。进程重启后复用 `DONE` 步骤，已派发但结果未知的步骤标记 `NEEDS_ATTENTION`（`STEP_OUTCOME_UNKNOWN`）等待用户确认，不盲目重试。
 - **Command Center 与应用内 Agent 面板**（`DECISIONS.md` #1）：侧栏提供 `Overdrive` 全局面板，含跨会话任务列表、DAG 步骤树、应用内 Agent 面板（支持查看派发 Prompt 隔离视图）、计算账本（区分极致模式额外评审计算）、产物列表与日志。
 - **预算硬约束**（`DECISIONS.md` #4）：默认上限 `4` 人、并发 `2`、单 run `200,000` tokens、`1800s`；超限时中止调度并记录 `BUDGET_EXCEEDED`。
+- **可视化设置**：设置弹窗的「Overdrive 设置」分区与「插件 → Overdrive → 配置」共用一张表单，可调整全部运行上限；保存后只影响新计划，运行中的任务按已批准计划继续。
 
 ---
 
@@ -62,6 +63,19 @@ Desktop profile（`~/.dsh/profiles/desktop`）由 Electron 应用独占，CLI �
 
 ---
 
+## 设置页
+
+插件注册两个入口，共用同一张表单：
+
+- **设置 → Overdrive 设置**：设置弹窗侧栏中的独立分区。
+- **插件 → Overdrive → 配置**：插件行自己的配置页。
+
+可调字段：每会话并发任务上限、计划最大步骤数、最大 Agent 数、最大并发步骤数、单任务默认 Token 上限、单任务默认超时、内联产物上限、单步输入字符上限、产物保留天数（预留）、M0 探针开关（需重启插件生效）。
+
+保存语义：写入当前 profile 的 Cordis patch；**只影响之后的新计划**，运行中的任务继续使用已批准计划里的预算和并发设置。`retentionDays` 当前仅预留，尚未执行自动清理。
+
+---
+
 ## 配置项（`cordis.patch.yml`）
 
 ```yaml
@@ -74,6 +88,7 @@ Desktop profile（`~/.dsh/profiles/desktop`）由 Electron 应用独占，CLI �
     defaultMaxTokens: 200000
     defaultMaxWallClockSec: 1800
     artifactInlineBytes: 16384
+    maxInputChars: 20000
     retentionDays: 30
     probes: false
 ```
@@ -121,4 +136,5 @@ npm.cmd test
 - **应用内面板**：每个 Agent 对应 Command Center 内的独立面板，不做 OS 级多窗口（`DECISIONS.md` #1）。
 - **进程生命周期**：DSH 关闭后后台任务随之停止，不引入独立守护进程；重新打开后基于 `plugin:overdrive/run` 会话记录恢复（`DECISIONS.md` #2）。
 - **写路径与工具守卫**：默认共享工作区 + 串行写；`step.tools` 与 `writeScope` 在计划校验、派发前策略复检与运行时 `tools/execute` waterfall 守卫三层强制执行（仅拦截 Overdrive 派发的子代理，不影响主会话工具）；越界调用将被拒绝、记录 `POLICY_DENIED` 日志并终止步骤。
+- **设置生效范围**：设置页保存只影响之后的新计划；运行中的任务按已批准计划继续。`retentionDays` 当前仅预留，尚未执行自动清理；`probes` 切换需重启插件生效。
 - **实验 API 依赖**：`appendPluginRecord`、`ctx.sessionProjections`、`ctx.subagents` 属于 DSH 实验接缝，升级 DSH 前请先重跑 `probes: true` 验证。

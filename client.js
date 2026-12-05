@@ -1,5 +1,5 @@
 /**
- * DSH Overdrive — Web/Desktop Client Plugin (v0.4.0).
+ * DSH Overdrive — Web/Desktop Client Plugin (v0.5.0).
  *
  * UI Surfaces (pure projection readers, zero direct Host file access):
  * 1. `tool.call.toolview` (key: 'overdrive_plan')   — PlanCard with Approve / Reject / Open Command Center
@@ -13,6 +13,8 @@
  *    - Bottom: Compute Ledger (intended vs actual, extreme reviews), Artifacts, Logs
  *    - Intro CSS transition (700ms, skippable, respects prefers-reduced-motion)
  *    - Keyboard accessibility (Tab order, Escape closes panel & restores focus)
+ * 5. `settings.section` (id: 'overdrive') + `plugins.row.config` (key: 'dsh-overdrive#dsh-overdrive')
+ *    — shared settings form over the Host's volatile Config; saves affect new plans only.
  *
  * Styling uses only DSH CSS variables (--dsw-alias-*, --dsw-radius-*, --dsw-font-*).
  */
@@ -50,6 +52,45 @@ window.__ModuleLoader__.load({
       debugPrompt: '查看派发 Prompt（隔离验证）',
       hidePrompt: '隐藏 Prompt',
       extraCompute: '额外计算（极致评审）',
+      settingsSection: 'Overdrive 设置',
+      settingsDesc: '调整 Overdrive 的运行上限。保存后只影响新计划；运行中的任务按已批准计划继续。',
+      settingsGroupRun: '运行',
+      settingsGroupAdvanced: '高级',
+      settingsGroupDeveloper: '开发者',
+      settingsSave: '保存',
+      settingsSaving: '保存中…',
+      settingsSaved: '已保存',
+      settingsSaveFailed: '保存失败：配置可能已被其他窗口修改，请重试。',
+      settingsReadOnly: '当前部署的配置为只读。',
+      settingsUnavailable: 'Overdrive 配置尚未加载。',
+      settingsLoading: '正在加载配置…',
+      settingsOverridden: '已覆盖',
+      settingsResetAll: '全部恢复默认',
+      settingsReserved: '预留，暂未生效',
+      settingsReservedHelp: '此项已预留，当前版本不会生效。',
+      settingsRestartHint: '需重启插件生效',
+      settingsBooleanHelp: '启用',
+      settingsFieldInvalid: '请输入范围内的整数',
+      f_maxRunsPerSession: '每会话并发任务上限',
+      f_maxSteps: '计划最大步骤数',
+      f_maxAgents: '最大 Agent 数',
+      f_maxConcurrency: '最大并发步骤数',
+      f_defaultMaxTokens: '单任务默认 Token 上限',
+      f_defaultMaxWallClockSec: '单任务默认超时（秒）',
+      f_artifactInlineBytes: '内联产物上限（字节）',
+      f_maxInputChars: '单步输入字符上限',
+      f_retentionDays: '产物保留天数',
+      f_probes: '启用 M0 探针',
+      fh_maxRunsPerSession: '同一会话可同时运行的 Overdrive 任务数。',
+      fh_maxSteps: '单个计划允许的最大步骤数。',
+      fh_maxAgents: '计划中允许的最大不同角色/Agent 数。',
+      fh_maxConcurrency: '同时派发的步骤上限；写步骤仍会串行。',
+      fh_defaultMaxTokens: '新计划默认的 token 预算上限。',
+      fh_defaultMaxWallClockSec: '新计划默认的墙钟超时（秒）。',
+      fh_artifactInlineBytes: '小于该值的文本产物会内联到 RunState；更大的只落文件。',
+      fh_maxInputChars: '单个输入文本注入提示词时的截断上限。',
+      fh_retentionDays: '预留：自动清理运行产物的天数，当前版本暂未执行清理。',
+      fh_probes: 'M0 探针工具；切换后需重启插件生效。',
     }
 
     const EN = {
@@ -74,6 +115,45 @@ window.__ModuleLoader__.load({
       debugPrompt: 'Inspect Dispatched Prompt',
       hidePrompt: 'Hide Prompt',
       extraCompute: 'Extra Compute (Extreme Reviews)',
+      settingsSection: 'Overdrive Settings',
+      settingsDesc: 'Adjust Overdrive run limits. Saved values apply to new plans only; running tasks keep their approved plan.',
+      settingsGroupRun: 'Run',
+      settingsGroupAdvanced: 'Advanced',
+      settingsGroupDeveloper: 'Developer',
+      settingsSave: 'Save',
+      settingsSaving: 'Saving…',
+      settingsSaved: 'Saved',
+      settingsSaveFailed: 'Save failed: the configuration may have changed elsewhere. Try again.',
+      settingsReadOnly: 'This deployment stores settings read-only.',
+      settingsUnavailable: 'Overdrive settings are not loaded yet.',
+      settingsLoading: 'Loading settings…',
+      settingsOverridden: 'Overridden',
+      settingsResetAll: 'Reset all',
+      settingsReserved: 'Reserved, not active yet',
+      settingsReservedHelp: 'Reserved for a future version; changing it has no effect today.',
+      settingsRestartHint: 'Requires plugin reload',
+      settingsBooleanHelp: 'Enabled',
+      settingsFieldInvalid: 'Enter an integer within the allowed range',
+      f_maxRunsPerSession: 'Concurrent runs per session',
+      f_maxSteps: 'Max steps per plan',
+      f_maxAgents: 'Max agents',
+      f_maxConcurrency: 'Max concurrent steps',
+      f_defaultMaxTokens: 'Default token budget per run',
+      f_defaultMaxWallClockSec: 'Default wall-clock timeout (s)',
+      f_artifactInlineBytes: 'Inline artifact limit (bytes)',
+      f_maxInputChars: 'Max input chars per step',
+      f_retentionDays: 'Artifact retention (days)',
+      f_probes: 'Enable M0 probes',
+      fh_maxRunsPerSession: 'How many Overdrive runs may be active in one session.',
+      fh_maxSteps: 'Maximum number of steps in a plan.',
+      fh_maxAgents: 'Maximum distinct roles/agents in a plan.',
+      fh_maxConcurrency: 'Maximum concurrently dispatched steps; writer steps still run serially.',
+      fh_defaultMaxTokens: 'Default token budget for a new plan.',
+      fh_defaultMaxWallClockSec: 'Default wall-clock timeout for a new plan.',
+      fh_artifactInlineBytes: 'Text artifacts smaller than this are inlined into RunState; larger ones stay on disk.',
+      fh_maxInputChars: 'Truncation limit for one input text injected into a step prompt.',
+      fh_retentionDays: 'Reserved: days before run artifacts are cleaned up; cleanup is not implemented yet.',
+      fh_probes: 'M0 probe tools; changes take effect after a plugin reload.',
     }
 
     // -----------------------------------------------------------------------
@@ -1297,11 +1377,365 @@ window.__ModuleLoader__.load({
     }
 
     // -----------------------------------------------------------------------
+    // 7. Settings (DSH settings.section + Plugins row config)
+    // -----------------------------------------------------------------------
+    const SETTINGS_NS = 'dsh-overdrive'
+
+    const SETTINGS_FIELDS = [
+      { key: 'maxRunsPerSession', group: 'run', kind: 'number', min: 1, max: 16, step: 1, fallback: 1 },
+      { key: 'maxSteps', group: 'run', kind: 'number', min: 1, max: 64, step: 1, fallback: 12 },
+      { key: 'maxAgents', group: 'run', kind: 'number', min: 1, max: 32, step: 1, fallback: 4 },
+      { key: 'maxConcurrency', group: 'run', kind: 'number', min: 1, max: 32, step: 1, fallback: 2 },
+      { key: 'defaultMaxTokens', group: 'run', kind: 'number', min: 1000, max: 10000000, step: 1000, fallback: 200000 },
+      { key: 'defaultMaxWallClockSec', group: 'run', kind: 'number', min: 30, max: 86400, step: 1, fallback: 1800 },
+      { key: 'artifactInlineBytes', group: 'advanced', kind: 'number', min: 512, max: 262144, step: 512, fallback: 16384 },
+      { key: 'maxInputChars', group: 'advanced', kind: 'number', min: 1000, max: 200000, step: 1000, fallback: 20000 },
+      { key: 'retentionDays', group: 'advanced', kind: 'number', min: 1, max: 365, step: 1, fallback: 30, reserved: true },
+      { key: 'probes', group: 'developer', kind: 'boolean', fallback: false, restart: true },
+    ]
+
+    const SETTINGS_GROUPS = [
+      ['run', 'settingsGroupRun'],
+      ['advanced', 'settingsGroupAdvanced'],
+      ['developer', 'settingsGroupDeveloper'],
+    ]
+
+    const unavailableSettingsStore = {
+      subscribe: () => () => {},
+      get: () => ({ status: 'unavailable' }),
+    }
+
+    function settingsValue(snapshot, key, fallback) {
+      const value = snapshot?.value
+      if (!value || value[key] === undefined) return fallback
+      return value[key]
+    }
+
+    function makeSettingsDraft(snapshot) {
+      const draft = {}
+      for (const field of SETTINGS_FIELDS) {
+        draft[field.key] = field.kind === 'boolean'
+          ? Boolean(settingsValue(snapshot, field.key, field.fallback))
+          : Number(settingsValue(snapshot, field.key, field.fallback))
+      }
+      return draft
+    }
+
+    function hasUserValue(snapshot, key) {
+      const user = snapshot?.user
+      return Boolean(user && typeof user === 'object' && Object.prototype.hasOwnProperty.call(user, key))
+    }
+
+    // DSH writes the whole resolved config row into the patch on save, so every
+    // key becomes "user-set" even when its value still equals the default. Only
+    // badge fields whose value actually differs from the schema default.
+    function isCustomized(snapshot, field) {
+      if (!hasUserValue(snapshot, field.key)) return false
+      const value = settingsValue(snapshot, field.key, field.fallback)
+      return field.kind === 'boolean'
+        ? Boolean(value) !== Boolean(field.fallback)
+        : Number(value) !== Number(field.fallback)
+    }
+
+    function SettingsField({ field, value, overridden, disabled, t, onChange }) {
+      const inputStyle = {
+        width: 170,
+        padding: '4px 8px',
+        borderRadius: TOKENS.radiusSm,
+        border: `1px solid ${TOKENS.border}`,
+        background: TOKENS.bg,
+        color: TOKENS.text,
+        fontFamily: TOKENS.fontMono,
+        fontSize: 12,
+      }
+      return h(
+        'div',
+        {
+          'data-setting': field.key,
+          style: {
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 4,
+            padding: '10px 0',
+            borderBottom: `1px solid ${TOKENS.border}`,
+          },
+        },
+        h(
+          'div',
+          { style: { display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' } },
+          h('span', { style: { fontWeight: 600, fontSize: 13 } }, t(`f_${field.key}`)),
+          overridden ? h('span', { style: badgeStyle(TOKENS.accent) }, t('settingsOverridden')) : null,
+          field.reserved ? h('span', { style: badgeStyle(TOKENS.warning) }, t('settingsReserved')) : null,
+          field.restart ? h('span', { style: badgeStyle(TOKENS.warning) }, t('settingsRestartHint')) : null,
+        ),
+        field.kind === 'boolean'
+          ? h(
+              'label',
+              { style: { display: 'flex', gap: 8, alignItems: 'center', fontSize: 12 } },
+              h('input', {
+                type: 'checkbox',
+                checked: Boolean(value),
+                disabled: disabled || field.reserved,
+                onChange: (event) => onChange(Boolean(event.target.checked)),
+              }),
+              h('span', { style: { color: TOKENS.muted } }, t('settingsBooleanHelp')),
+            )
+          : h('input', {
+              type: 'number',
+              min: field.min,
+              max: field.max,
+              step: field.step,
+              value: Number.isFinite(Number(value)) ? value : '',
+              disabled: disabled || field.reserved,
+              style: inputStyle,
+              onChange: (event) => onChange(event.target.value),
+            }),
+        h('div', { style: { fontSize: 11, color: TOKENS.muted } }, t(`fh_${field.key}`)),
+        field.reserved
+          ? h('div', { style: { fontSize: 11, color: TOKENS.warning } }, t('settingsReservedHelp'))
+          : null,
+      )
+    }
+
+    function makeSettingsForm(t) {
+      return function SettingsForm({ snapshot, mutate, close, showClose }) {
+        const [draft, setDraft] = useState(() => makeSettingsDraft(snapshot))
+        const [saving, setSaving] = useState(false)
+        const [saved, setSaved] = useState(false)
+        const [error, setError] = useState('')
+        const status = snapshot?.status ?? 'loading'
+        const writable = snapshot?.writable !== false
+        const revision = snapshot?.revision
+
+        useEffect(() => {
+          setDraft(makeSettingsDraft(snapshot))
+          setError('')
+          setSaved(false)
+        }, [status, revision])
+
+        if (status === 'loading') {
+          return h('div', { style: { padding: 16, color: TOKENS.muted } }, t('settingsLoading'))
+        }
+        if (status === 'unavailable') {
+          return h('div', { style: { padding: 16, color: TOKENS.muted } }, t('settingsUnavailable'))
+        }
+
+        const setField = (key, raw) => {
+          const field = SETTINGS_FIELDS.find((f) => f.key === key)
+          const next = field?.kind === 'boolean' ? Boolean(raw) : raw
+          setDraft((prev) => ({ ...(prev || {}), [key]: next }))
+          setSaved(false)
+          setError('')
+        }
+
+        const validate = () => {
+          for (const field of SETTINGS_FIELDS) {
+            if (field.reserved || field.kind === 'boolean') continue
+            const value = Number(draft[field.key])
+            if (!Number.isInteger(value) || value < field.min || value > field.max) {
+              return `${t('settingsFieldInvalid')} (${field.min}–${field.max})`
+            }
+          }
+          return ''
+        }
+
+        const save = async () => {
+          if (!writable || saving) return
+          const invalid = validate()
+          if (invalid) {
+            setError(invalid)
+            return
+          }
+          const ops = []
+          for (const field of SETTINGS_FIELDS) {
+            if (field.reserved) continue
+            const current = field.kind === 'boolean'
+              ? Boolean(settingsValue(snapshot, field.key, field.fallback))
+              : Number(settingsValue(snapshot, field.key, field.fallback))
+            const next = field.kind === 'boolean'
+              ? Boolean(draft[field.key])
+              : Number(draft[field.key])
+            if (next === current) continue
+            if (field.kind !== 'boolean' && next === field.fallback && hasUserValue(snapshot, field.key)) {
+              ops.push({ op: 'unset', path: [field.key] })
+            } else {
+              ops.push({ op: 'set', path: [field.key], value: next })
+            }
+          }
+          if (ops.length === 0) {
+            setSaved(true)
+            setError('')
+            return
+          }
+          setSaving(true)
+          setError('')
+          try {
+            const accepted = await mutate(ops, revision)
+            if (accepted) {
+              setSaved(true)
+              setDraft(makeSettingsDraft(snapshot))
+            } else {
+              setError(t('settingsSaveFailed'))
+            }
+          } catch {
+            setError(t('settingsSaveFailed'))
+          } finally {
+            setSaving(false)
+          }
+        }
+
+        const resetAll = async () => {
+          if (!writable || saving) return
+          const ops = SETTINGS_FIELDS
+            .filter((field) => !field.reserved && hasUserValue(snapshot, field.key))
+            .map((field) => ({ op: 'unset', path: [field.key] }))
+          if (ops.length === 0) return
+          setSaving(true)
+          setError('')
+          try {
+            const accepted = await mutate(ops, revision)
+            if (accepted) setSaved(true)
+            else setError(t('settingsSaveFailed'))
+          } catch {
+            setError(t('settingsSaveFailed'))
+          } finally {
+            setSaving(false)
+          }
+        }
+
+        return h(
+          'div',
+          {
+            'data-overdrive-settings': 'page',
+            style: {
+              padding: 16,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 12,
+              color: TOKENS.text,
+              fontFamily: TOKENS.fontSans,
+            },
+          },
+          h('div', { style: { fontSize: 13, color: TOKENS.muted } }, t('settingsDesc')),
+          !writable
+            ? h(
+                'div',
+                {
+                  style: {
+                    padding: 8,
+                    borderRadius: TOKENS.radiusSm,
+                    background: TOKENS.surfaceAlt,
+                    color: TOKENS.warning,
+                    fontSize: 12,
+                  },
+                },
+                t('settingsReadOnly'),
+              )
+            : null,
+          ...SETTINGS_GROUPS.map(([group, labelKey]) =>
+            h(
+              'section',
+              { key: group, 'data-settings-group': group },
+              h(
+                'div',
+                {
+                  style: {
+                    fontWeight: 700,
+                    fontSize: 12,
+                    textTransform: 'uppercase',
+                    letterSpacing: 1,
+                    color: TOKENS.muted,
+                    marginBottom: 4,
+                  },
+                },
+                t(labelKey),
+              ),
+              ...SETTINGS_FIELDS.filter((field) => field.group === group).map((field) =>
+                h(SettingsField, {
+                  key: field.key,
+                  field,
+                  value: draft[field.key],
+                  overridden: isCustomized(snapshot, field),
+                  disabled: !writable || saving,
+                  t,
+                  onChange: (value) => setField(field.key, value),
+                }),
+              ),
+            ),
+          ),
+          error ? h('div', { style: { color: TOKENS.danger, fontSize: 12 } }, error) : null,
+          saved ? h('div', { style: { color: TOKENS.success, fontSize: 12 } }, t('settingsSaved')) : null,
+          h(
+            'div',
+            { style: { display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 } },
+            h(
+              'button',
+              {
+                type: 'button',
+                style: btnStyle('primary', !writable || saving),
+                disabled: !writable || saving,
+                onClick: save,
+              },
+              saving ? t('settingsSaving') : t('settingsSave'),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                style: btnStyle('default', !writable || saving),
+                disabled: !writable || saving,
+                onClick: resetAll,
+              },
+              t('settingsResetAll'),
+            ),
+            showClose && close
+              ? h('button', { type: 'button', style: btnStyle('default', false), onClick: close }, t('close'))
+              : null,
+          ),
+        )
+      }
+    }
+
+    function makeSettingsPages(ctx, t) {
+      const form = ctx.configForms?.get?.(SETTINGS_NS)
+      const formStore = form
+        ? {
+            subscribe: (listener) => form.subscribe(listener),
+            get: () => form.getSnapshot(),
+          }
+        : unavailableSettingsStore
+      const SettingsForm = makeSettingsForm(t)
+
+      function SettingsSectionPage({ close }) {
+        const snapshot = useStoreValue(formStore)
+        return h(SettingsForm, {
+          snapshot,
+          mutate: form ? (ops, revision) => form.mutate(ops, revision) : undefined,
+          close,
+          showClose: true,
+        })
+      }
+
+      function RowConfigPage({ view, form: rowForm }) {
+        if (view === 'summary') {
+          return h('div', { style: { fontSize: 12, color: TOKENS.muted } }, t('settingsDesc'))
+        }
+        return h(SettingsForm, {
+          snapshot: rowForm?.state ?? { status: 'unavailable' },
+          mutate: rowForm?.mutate,
+          showClose: false,
+        })
+      }
+
+      return { SettingsSectionPage, RowConfigPage }
+    }
+
+    // -----------------------------------------------------------------------
     // Plugin Definition
     // -----------------------------------------------------------------------
     return {
       name: 'dsh-overdrive-client',
-      inject: ['slots', 'locale', 'remote', 'remote.commands', 'layout', 'sessions'],
+      inject: ['slots', 'locale', 'remote', 'remote.commands', 'layout', 'sessions', 'configForms'],
       apply(ctx) {
         if (typeof ctx.effect === 'function') {
           ctx.effect(() => {
@@ -1404,6 +1838,46 @@ window.__ModuleLoader__.load({
             OverdriveIcon,
           ),
         )
+
+        // Settings pages: Settings modal section + Plugins row config.
+        const settingsPages = makeSettingsPages(ctx, t)
+        const registerSettingsPages = () => {
+          const offSection = ctx.slots.inject('settings.section', () =>
+            ctx.slots.register(
+              {
+                name: 'settings.section',
+                id: PANEL_ID,
+                order: 60,
+                label: () => t('settingsSection'),
+                locale: NS,
+              },
+              settingsPages.SettingsSectionPage,
+            ),
+          )
+          const offRow = ctx.slots.inject('plugins.row.config', () =>
+            ctx.slots.register(
+              {
+                name: 'plugins.row.config',
+                key: `${SETTINGS_NS}#${SETTINGS_NS}`,
+                locale: NS,
+              },
+              settingsPages.RowConfigPage,
+            ),
+          )
+          return () => {
+            try { offSection?.() } catch { /* ignore */ }
+            try { offRow?.() } catch { /* ignore */ }
+          }
+        }
+
+        if (typeof ctx.configForms?.whileServed === 'function' && typeof ctx.effect === 'function') {
+          ctx.effect(
+            () => ctx.configForms.whileServed([SETTINGS_NS], () => registerSettingsPages()),
+            'overdrive: settings pages',
+          )
+        } else {
+          registerSettingsPages()
+        }
 
         ctx.logger?.info?.('[dsh-overdrive] client loaded')
         if (typeof console !== 'undefined' && console.info) {

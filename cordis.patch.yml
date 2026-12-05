@@ -10,5 +10,6 @@
         defaultMaxTokens: 200000
         defaultMaxWallClockSec: 1800
         artifactInlineBytes: 16384
+        maxInputChars: 20000
         retentionDays: 30
         probes: false

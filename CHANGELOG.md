@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 (2026-12-06)
+
+### Added
+- **可视化设置页**：DSH「设置 → Overdrive 设置」分区与「插件 → Overdrive → 配置」行配置页共用同一张表单，覆盖全部运行配置（每会话并发、最大步骤、Agent 数、并发、Token/时间上限、内联产物、输入字符、保留天数预留、M0 探针）。
+- **可变配置（volatile）**：新增 `lib/config-schema.js`，Host `Config` 字段全部声明为 `.volatile()`；`resolveConfig()` 返回实时 getter 门面，设置保存后新计划立即读取新值，运行中的任务继续使用已批准计划。
+- **设置测试**：新增 volatile 配置实时读取、设置分区渲染/保存、插件行配置页渲染测试；全套测试 `34/34`。
+- **配置项**：`maxInputChars` 加入 `cordis.patch.yml` 默认配置。
+
+### Notes
+- 设置保存写入当前 profile 的 Cordis patch；只影响新计划。
+- `retentionDays` 仍为预留字段，尚未执行自动清理；`probes` 切换需重启插件生效。
+
 ## 0.4.0 (2026-12-06)
 
 ### Added
