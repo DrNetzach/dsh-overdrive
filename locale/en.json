@@ -1,0 +1,16 @@
+{
+  "panel": "Overdrive",
+  "title": "Overdrive Command Center",
+  "approve": "Approve & Start",
+  "reject": "Reject",
+  "cancel": "Cancel Run",
+  "openCenter": "Open Command Center",
+  "viewReport": "View Report",
+  "submitted": "Submitted",
+  "emptyRuns": "No Overdrive runs yet. Ask the assistant to call overdrive_plan in a conversation.",
+  "computeLedger": "Compute Ledger",
+  "agentPane": "Agent Window",
+  "artifacts": "Artifacts",
+  "logs": "Run Logs",
+  "skipTransition": "Skip Intro"
+}

@@ -1,0 +1,14 @@
+# dsh-overdrive bundle patch: inserts Host plugin row
+- insert:
+    - id: dsh-overdrive
+      name: 'dsh-overdrive'
+      config:
+        maxRunsPerSession: 1
+        maxSteps: 12
+        maxAgents: 4
+        maxConcurrency: 2
+        defaultMaxTokens: 200000
+        defaultMaxWallClockSec: 1800
+        artifactInlineBytes: 16384
+        retentionDays: 30
+        probes: false

@@ -1,0 +1,69 @@
+{
+  "planVersion": 1,
+  "goal": "两步小任务：先列出 3 条要点，再汇总成一句话",
+  "leader": {
+    "role": "lead",
+    "provider": "deepseek-official",
+    "model": "deepseek-flash"
+  },
+  "steps": [
+    {
+      "id": "draft",
+      "title": "产出 3 条要点",
+      "role": "writer",
+      "model": { "provider": "deepseek-official", "model": "deepseek-flash" },
+      "instruction": "围绕目标写出 3 条简洁要点。",
+      "inputs": [
+        { "kind": "text", "ref": "topic", "description": "主题：DSH Overdrive 多模型编排优势" }
+      ],
+      "dependsOn": [],
+      "outputs": [
+        { "name": "points.md", "mediaType": "text/markdown" }
+      ],
+      "inlineOutput": true,
+      "tools": ["fs.read"],
+      "writeScope": [],
+      "maxTokens": 20000,
+      "timeoutSec": 300,
+      "retry": { "maxAttempts": 1, "onlyIfReadOnly": true }
+    },
+    {
+      "id": "summarize",
+      "title": "最终汇总成一句话",
+      "role": "lead",
+      "model": { "provider": "deepseek-official", "model": "deepseek-flash" },
+      "instruction": "把 draft 产出的 3 条要点汇总成一句话作为最终交付。",
+      "inputs": [
+        { "kind": "artifact", "ref": "draft/points.md", "description": "3 条要点" }
+      ],
+      "dependsOn": ["draft"],
+      "outputs": [
+        { "name": "summary.md", "mediaType": "text/markdown" }
+      ],
+      "inlineOutput": true,
+      "tools": ["fs.read"],
+      "writeScope": [],
+      "maxTokens": 20000,
+      "timeoutSec": 300,
+      "retry": { "maxAttempts": 1, "onlyIfReadOnly": true }
+    }
+  ],
+  "compute": {
+    "mode": "standard",
+    "maxAgents": 2,
+    "maxConcurrency": 2,
+    "maxTokens": 60000,
+    "maxWallClockSec": 900
+  },
+  "policy": {
+    "allowedModels": [
+      { "provider": "deepseek-official", "model": "deepseek-flash" }
+    ],
+    "allowedTools": ["fs.read", "fs.write"],
+    "workspace": "."
+  },
+  "completion": {
+    "criteria": "输出包含完整的一句话汇总，覆盖全部 3 条要点。"
+  },
+  "fallbacks": []
+}

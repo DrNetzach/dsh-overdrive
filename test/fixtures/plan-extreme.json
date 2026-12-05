@@ -1,0 +1,94 @@
+{
+  "planVersion": 1,
+  "goal": "极致模式代码审查并生成发布说明",
+  "leader": {
+    "role": "lead",
+    "provider": "deepseek-official",
+    "model": "deepseek-v4-pro",
+    "reasoningEffort": "high"
+  },
+  "steps": [
+    {
+      "id": "analyze",
+      "title": "梳理改动范围",
+      "role": "analyst",
+      "model": { "provider": "deepseek-official", "model": "deepseek-flash" },
+      "instruction": "分析改动清单并输出结构化摘要。",
+      "inputs": [
+        { "kind": "text", "ref": "diff", "description": "改动摘要" }
+      ],
+      "dependsOn": [],
+      "outputs": [
+        { "name": "analysis.md", "mediaType": "text/markdown" }
+      ],
+      "inlineOutput": true,
+      "tools": ["fs.read"],
+      "writeScope": [],
+      "maxTokens": 30000,
+      "timeoutSec": 300,
+      "retry": { "maxAttempts": 2, "onlyIfReadOnly": true }
+    },
+    {
+      "id": "review-sec",
+      "title": "独立安全与质量评审",
+      "role": "reviewer",
+      "model": { "provider": "deepseek-official", "model": "deepseek-v4-pro" },
+      "instruction": "独立审查分析报告，列出所有风险点与改进建议。",
+      "inputs": [
+        { "kind": "artifact", "ref": "analyze/analysis.md", "description": "分析报告" }
+      ],
+      "dependsOn": ["analyze"],
+      "outputs": [
+        { "name": "review.md", "mediaType": "text/markdown" }
+      ],
+      "inlineOutput": true,
+      "tools": ["fs.read"],
+      "writeScope": [],
+      "maxTokens": 40000,
+      "timeoutSec": 600,
+      "retry": { "maxAttempts": 1, "onlyIfReadOnly": true }
+    },
+    {
+      "id": "release-notes",
+      "title": "整合并输出发布说明",
+      "role": "lead",
+      "model": { "provider": "deepseek-official", "model": "deepseek-v4-pro" },
+      "instruction": "结合分析报告与评审意见生成最终发布说明。",
+      "inputs": [
+        { "kind": "artifact", "ref": "analyze/analysis.md", "description": "分析报告" },
+        { "kind": "artifact", "ref": "review-sec/review.md", "description": "评审清单" }
+      ],
+      "dependsOn": ["analyze", "review-sec"],
+      "outputs": [
+        { "name": "release-notes.md", "mediaType": "text/markdown" }
+      ],
+      "inlineOutput": true,
+      "tools": ["fs.read"],
+      "writeScope": [],
+      "maxTokens": 40000,
+      "timeoutSec": 600,
+      "retry": { "maxAttempts": 1, "onlyIfReadOnly": true }
+    }
+  ],
+  "compute": {
+    "mode": "extreme",
+    "maxAgents": 3,
+    "maxConcurrency": 2,
+    "maxTokens": 150000,
+    "maxWallClockSec": 1800
+  },
+  "policy": {
+    "allowedModels": [
+      { "provider": "deepseek-official", "model": "deepseek-v4-pro" },
+      { "provider": "deepseek-official", "model": "deepseek-flash" }
+    ],
+    "allowedTools": ["fs.read", "fs.write"],
+    "workspace": "."
+  },
+  "completion": {
+    "criteria": "发布说明涵盖所有改动与已确认风险项。"
+  },
+  "fallbacks": [
+    { "forStep": "review-sec", "provider": "deepseek-official", "model": "deepseek-flash" }
+  ]
+}
