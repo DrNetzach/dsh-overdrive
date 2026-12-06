@@ -8,6 +8,21 @@
 
 ---
 
+## 界面
+
+![暖白主题：审批舞台与工作台](docs/overdrive-light.png)
+
+![深色主题：窄屏单栏布局](docs/overdrive-dark.png)
+
+- **暖白 / 深色**：右上角一键切换，偏好保存在本地；两套主题都由插件内联 CSS 提供，不加载外部图片、字体或音频。
+- **审批舞台**：任务名、参与模型、写入范围与 Token 上限居中展示；批准后舞台随真实状态切换。
+- **成员抽屉**：点击成员名查看该步骤收到的上游材料、公开产物、耗时与用量。
+- **步骤交接**：显示谁在等谁、上游产出了哪些文件；点击直接跳到对应步骤。
+- **窄屏与全屏**：容器查询自动切换单栏；宿主支持时可直接进入全屏。
+- **转场与音效**：700ms 转场可跳过；合成音效默认关闭。
+
+---
+
 ## 核心特性
 
 - **先计划、后审批、再执行**：模型调用 `overdrive_plan` 提交 `planVersion: 1` DAG 计划并渲染计划卡；审批前工作子代理派发数为 `0`。
@@ -16,9 +31,7 @@
 - **共享工作区 + 串行写**（`DECISIONS.md` #3）：带 `writeScope` 或写工具的步骤严格串行执行，只读步骤按 `maxConcurrency` 并发。
 - **单一事实源与检查点恢复**：每次状态变更将完整 `RunState` 快照写入 `plugin:overdrive/run` 会话记录，并投影到 `overdrive` key。进程重启后复用 `DONE` 步骤，已派发但结果未知的步骤标记 `NEEDS_ATTENTION`（`STEP_OUTCOME_UNKNOWN`）等待用户确认，不盲目重试。
 - **Command Center 与应用内 Agent 面板**（`DECISIONS.md` #1）：侧栏提供 `Overdrive` 全局面板，含跨会话任务列表、DAG 步骤树、应用内 Agent 面板（支持查看派发 Prompt 隔离视图）、计算账本（区分极致模式额外评审计算）、产物列表与日志。
-- **技术档案式工作台**：内置暖白与深色两套主题（无外部图片/字体/音频素材），可切换全屏、可跳过转场；合成音效默认关闭。
-- **审批舞台与成员抽屉**：审批时在画面中央集中展示任务名、参与模型、写入范围与 Token 上限；点击成员名打开详情抽屉，查看上游材料与交付产物；审批前可直接更换主管（生成新 revision，旧审批失效）。
-- **步骤交接**：展示谁在等谁、上游产出了哪些文件；点击交接直接跳到对应步骤。
+- **审批前换主管**：审批舞台下拉或 `/overdrive leader` 更换主管；最终交付步骤同步更新，生成新 revision，旧 `planHash` 的审批无法启动新版计划。
 - **预算硬约束**（`DECISIONS.md` #4）：默认上限 `4` 人、并发 `2`、单 run `200,000` tokens、`1800s`；超限时中止调度并记录 `BUDGET_EXCEEDED`。
 - **可视化设置**：设置弹窗的「Overdrive 设置」分区与「插件 → Overdrive → 配置」共用一张表单，可调整全部运行上限；保存后只影响新计划，运行中的任务按已批准计划继续。
 
@@ -128,10 +141,10 @@ Set-Location C:\path\to\dsh-overdrive
 npm.cmd test
 ```
 
-包含三套离线测试（不消耗真实模型额度）：
-1. `test/verify.mjs`：12 条计划校验规则 + `inlineOutput` 一致性、`cleanInlineOutput` 清理、canonical hash、状态机、投影、审批幂等、篡改拦截、重启回放。
-2. `test/fake-subagent.mjs`：DAG 依赖顺序、上下文隔离、并发上限、写步骤串行、失败传播、取消清理、替补模型、极端模式评审账本、真实 `tokenUsage`/`sessionQuery` 用量提取、预算超限 `BUDGET_EXCEEDED`、运行时 `tools/execute` 越界工具/写路径 `POLICY_DENIED` 拦截、重启恢复与 `/overdrive retry`、多会话隔离。
-3. `test/client-sim.mjs`：Client 模块加载、PlanCard / RunCard / ReportCard、Command Center 空状态、多任务切换 Agent 面板隔离与极端模式计算账本。
+包含三套离线测试（共 36 项，不消耗真实模型额度）：
+1. `test/verify.mjs`（15 项）：12 条计划校验规则 + `inlineOutput` 一致性、最终步骤模型一致性、`cleanInlineOutput` 清理、canonical hash、状态机、投影、审批幂等、换主管令旧审批失效、篡改拦截、重启回放。
+2. `test/fake-subagent.mjs`（12 项）：DAG 依赖顺序、上下文隔离、并发上限、写步骤串行、失败传播、取消清理、替补模型、极端模式评审账本、真实 `tokenUsage`/`sessionQuery` 用量提取、预算超限 `BUDGET_EXCEEDED`、运行时 `tools/execute` 越界工具/写路径 `POLICY_DENIED` 拦截、重启恢复与 `/overdrive retry`、多会话隔离。
+3. `test/client-sim.mjs`（9 项）：Client 模块加载、PlanCard / RunCard / ReportCard、Command Center 空状态、技术档案舞台与成员抽屉、主题切换、步骤交接、旧 run 兼容、设置页与插件行配置。
 
 ---
 
@@ -141,4 +154,5 @@ npm.cmd test
 - **进程生命周期**：DSH 关闭后后台任务随之停止，不引入独立守护进程；重新打开后基于 `plugin:overdrive/run` 会话记录恢复（`DECISIONS.md` #2）。
 - **写路径与工具守卫**：默认共享工作区 + 串行写；`step.tools` 与 `writeScope` 在计划校验、派发前策略复检与运行时 `tools/execute` waterfall 守卫三层强制执行（仅拦截 Overdrive 派发的子代理，不影响主会话工具）；越界调用将被拒绝、记录 `POLICY_DENIED` 日志并终止步骤。
 - **设置生效范围**：设置页保存只影响之后的新计划；运行中的任务按已批准计划继续。`retentionDays` 当前仅预留，尚未执行自动清理；`probes` 切换需重启插件生效。
+- **桌面端视觉与音效**：暖白/深色主题、窄屏布局和成员抽屉已在 Web 实测；Desktop 的全屏与合成音效仍待实机验证。自动化浏览器可能拒绝剪贴板权限，此时复制按钮会退化为显示原文供手动复制。
 - **实验 API 依赖**：`appendPluginRecord`、`ctx.sessionProjections`、`ctx.subagents` 属于 DSH 实验接缝，升级 DSH 前请先重跑 `probes: true` 验证。
