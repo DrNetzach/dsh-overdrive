@@ -442,6 +442,33 @@ try {
   ok('overdrive_plan creates AWAITING_APPROVAL snapshot with presentationMeta and 0 dispatches')
 
   // 4b. Tampered planHash -> rejected & marked NEEDS_ATTENTION, 0 dispatches
+  {
+    const editable = structuredClone(planBasic)
+    editable.policy.allowedModels.push({ provider: 'deepseek-official', model: 'deepseek-v4-pro' })
+    const draft = await planTool.execute({ plan: editable }, { agent })
+    assert.equal(draft.ok, true)
+    const command = { agent, rawInput: `leader ${draft.runId} ${draft.planHash} 1` }
+    const originalRequest = host.ctx.approval.request
+    host.ctx.approval.request = async () => {
+      assert.equal((await overdriveCmd.handler(command)).kind, 'success')
+      return 'allowed-once'
+    }
+    try {
+      const stale = await startTool.execute({ runId: draft.runId, planHash: draft.planHash }, { agent })
+      assert.equal(stale.ok, false)
+    } finally {
+      host.ctx.approval.request = originalRequest
+    }
+    const edited = host.ctx.sessionProjections.stateOf(session, 'overdrive').runs[draft.runId]
+    assert.equal(edited.revision, 2)
+    assert.equal(edited.plan.leader.model, 'deepseek-v4-pro')
+    assert.equal(edited.steps.summarize.model.model, edited.plan.leader.model)
+    assert.equal(edited.planHash, hashPlan(edited.plan))
+    assert.equal(edited.approval, null)
+    assert.equal((await overdriveCmd.handler(command)).kind, 'error')
+    assert.equal(host.getDispatchCount(), 0)
+    ok('leader revision invalidates pending approval and cannot dispatch or overwrite a newer draft')
+  }
   const tamperedRes = await overdriveCmd.handler({
     agent,
     rawInput: `approve ${planned.runId} sha256:tampered`,

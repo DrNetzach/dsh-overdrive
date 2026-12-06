@@ -1,5 +1,5 @@
 /**
- * DSH Overdrive — Web/Desktop Client Plugin (v0.5.0).
+ * DSH Overdrive — Web/Desktop Client Plugin (v0.5.1).
  *
  * UI Surfaces (pure projection readers, zero direct Host file access):
  * 1. `tool.call.toolview` (key: 'overdrive_plan')   — PlanCard with Approve / Reject / Open Command Center
@@ -197,11 +197,56 @@ window.__ModuleLoader__.load({
       if (typeof document === 'undefined' || document.getElementById('dsh-overdrive-style')) return
       const style = document.createElement('style')
       style.id = 'dsh-overdrive-style'
-      style.textContent = [
-        '@keyframes odFadeSlide { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }',
-        '.od-intro-anim { animation: odFadeSlide 700ms ease-out; }',
-        '@media (prefers-reduced-motion: reduce) { .od-intro-anim { animation: none !important; } }',
-      ].join('\n')
+      style.textContent = `[data-overdrive-panel] {
+  container-type:inline-size; color-scheme:light;
+  --od-paper:#f3f0e8; --od-ink:#262723; --od-dim:#615f57; --od-rule:#c8c5b9;
+  --od-layer:#eae7de; --od-hot:#96541c; --od-primary:#353730; --od-positive:#396747; --od-error:#9c3730;
+  --dsw-alias-bg-base:var(--od-paper); --dsw-alias-bg-subtle:var(--od-layer); --dsw-alias-bg-surface:var(--od-paper);
+  --dsw-alias-text-primary:var(--od-ink); --dsw-alias-text-secondary:var(--od-dim); --dsw-alias-border-default:var(--od-rule);
+  --dsw-alias-brand-primary:var(--od-primary); --dsw-alias-status-success:var(--od-positive);
+  --dsw-alias-status-warning:var(--od-hot); --dsw-alias-status-danger:var(--od-error);
+  --dsw-radius-sm:2px; --dsw-radius-md:3px;
+  font-family:"Segoe UI","Microsoft YaHei",sans-serif!important;
+  background:var(--od-paper)!important; color:var(--od-ink); isolation:isolate;
+}
+[data-overdrive-panel][data-film="dark"] {
+  color-scheme:dark; --od-paper:#181917; --od-ink:#eeece3; --od-dim:#b2afa5; --od-rule:#494a43;
+  --od-layer:#242520; --od-hot:#f1ac64; --od-primary:#89967d; --od-positive:#a1c99a; --od-error:#ed9688;
+}
+[data-overdrive-panel] :is(button,summary,select):focus-visible {outline:2px solid var(--od-hot);outline-offset:2px}
+.od-mast {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;border-bottom:1px solid var(--od-rule);padding-bottom:12px}
+.od-wordmark {font:700 17px/1 monospace;letter-spacing:-.05em;color:var(--od-ink)}
+.od-wordmark b {display:inline-block;width:10px;height:14px;background:var(--od-hot);transform:skew(-16deg);margin-right:8px;vertical-align:bottom}
+.od-stage {position:relative;flex:none;display:grid;place-content:center;justify-items:center;gap:12px;min-height:clamp(240px,37vh,390px);border:1px solid var(--od-rule);text-align:center;padding:30px 20px;box-sizing:border-box;background:linear-gradient(90deg,transparent 49.94%,var(--od-rule) 50%,transparent 50.06%);overflow:hidden}
+.od-stage::before {content:"";position:absolute;inset:12px;border:1px solid var(--od-rule);pointer-events:none;mask:conic-gradient(at 15px 15px,transparent 25%,black 0) 0 0 / calc(100% - 15px) calc(100% - 15px)}
+.od-reticle {position:absolute;pointer-events:none;width:clamp(170px,26vw,295px);aspect-ratio:1;border-radius:50%;border:1px dashed var(--od-rule);opacity:.55;left:50%;top:50%;transform:translate(-50%,-50%);mask:conic-gradient(black 0 125deg,transparent 125deg 155deg,black 155deg 310deg,transparent 310deg 327deg,black 327deg)}
+.od-stage > :not(.od-reticle){position:relative}
+.od-label {font:11px/1.5 Consolas,monospace;letter-spacing:.15em;color:var(--od-dim)}
+.od-stage h2 {font-size:clamp(23px,4cqw,52px);letter-spacing:.035em;line-height:1.22;margin:0;max-width:22em;overflow-wrap:anywhere;text-wrap:balance;color:var(--od-ink)}
+.od-stats {font-size:13px;color:var(--od-dim);max-width:68ch;overflow-wrap:anywhere}
+.od-stage .od-cta {background:var(--od-ink);color:var(--od-paper);border:0;font-family:inherit;font-size:14px;font-weight:600;padding:10px 22px;cursor:pointer}
+.od-meta {display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.od-roster {display:flex;flex-wrap:wrap;gap:6px}
+.od-member {cursor:pointer;border:1px solid var(--od-rule);background:var(--od-paper);color:var(--od-ink);padding:6px 10px;overflow-wrap:anywhere}
+.od-member[aria-pressed=true]{border-color:var(--od-ink)}
+.od-member small {margin-right:6px;color:var(--od-hot)}
+.od-workbench {grid-template-columns:minmax(170px,.9fr) minmax(260px,1.6fr) minmax(270px,1.3fr);flex:none!important;overflow:visible!important}
+[data-overdrive-panel] footer {overflow-wrap:anywhere}
+[data-overdrive-panel][data-extreme=true] .od-stage {border-top:3px solid var(--od-hot)}
+.od-archive-reveal .od-stage {animation:od-reveal 620ms ease-out both}
+.od-archive-reveal .od-member {animation:od-settle 520ms ease-out both}
+@keyframes od-reveal {0%{filter:brightness(.55);transform:translateY(5px)}28%{text-shadow:1px 0 #a46147,-1px 0 #67969a}100%{filter:none;text-shadow:none;transform:none}}
+@keyframes od-settle {from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
+@container (max-width:820px){.od-workbench{grid-template-columns:minmax(0,1fr)}.od-workbench nav{max-height:8rem}[data-overdrive-panel] footer{grid-template-columns:minmax(0,1fr)!important}.od-stage{min-height:230px}}
+.od-inspector {position:fixed;inset:0 0 0 auto;margin:auto 0;width:min(440px,100%);height:100%;max-height:100%;max-width:100%;box-sizing:border-box;overflow:auto;border:0;border-left:1px solid var(--od-rule);background:var(--od-paper);color:var(--od-ink);padding:16px}
+.od-inspector::backdrop {background:rgba(18,20,17,.38);backdrop-filter:blur(3px)}
+.od-inspector > button {margin-bottom:12px}
+.od-card-label {font:10px/1.5 Consolas,monospace;letter-spacing:.14em}
+[data-overdrive-card] {border-radius:2px!important;border-inline-start:3px solid #a87842!important}
+.od-stage:is([data-stage="RUNNING"],[data-stage="INTEGRATING"],[data-stage="REVIEWING"],[data-stage="QUEUED"]) {min-height:190px;justify-items:start;text-align:left;place-content:center start}
+.od-stage:is([data-stage="RUNNING"],[data-stage="INTEGRATING"],[data-stage="REVIEWING"],[data-stage="QUEUED"]) .od-reticle {left:84%}
+[data-overdrive-empty] {flex:1;align-content:center}
+@media(prefers-reduced-motion:reduce){.od-archive-reveal .od-stage,.od-archive-reveal .od-member{animation:none}}`
       document.head?.appendChild?.(style)
     }
 
@@ -332,6 +377,37 @@ window.__ModuleLoader__.load({
       }
     }
 
+    function CopyText({ text, label, success }) {
+      const [notice, setNotice] = useState('')
+      const copy = async () => {
+        try {
+          await navigator.clipboard.writeText(text)
+          setNotice(success)
+        } catch {
+          setNotice(text)
+        }
+      }
+      return h('div', null,
+        h('button', { type: 'button', onClick: copy, style: btnStyle('primary') }, label),
+        notice && h('p', { role: 'status', style: { userSelect: 'text' } }, notice))
+    }
+
+    function Handoffs({ run, selectStep }) {
+      const definitions = run.plan?.steps || []
+      const titles = new Map(definitions.map(step => [step.id, step.title]))
+      const rows = definitions.filter(step => step.dependsOn?.length).map(step => {
+        const waiting = step.dependsOn.filter(id => run.steps?.[id]?.status !== 'DONE')
+        const sources = waiting.length ? waiting : step.dependsOn
+        const names = sources.map(id => titles.get(id) || id)
+        const outputs = sources.flatMap(id => run.steps?.[id]?.outputs || []).map(o => o.name).filter(Boolean)
+        let detail = waiting.length ? '等待上游完成' : '上游已完成'
+        if (sources.some(id => ['FAILED', 'NEEDS_ATTENTION'].includes(run.steps?.[id]?.status))) detail = '上游需要处理'
+        return h('button', { type: 'button', key: step.id, style: btnStyle(), onClick: () => selectStep(step.id) },
+          `${names.join('、')} → ${step.title} · ${detail}${outputs.length ? ' · ' + outputs.join('、') : ''}`)
+      })
+      return rows.length ? h('details', { open: true }, h('summary', null, '步骤交接'), rows) : null
+    }
+
     function collectRunsFromSessionsSnapshot(sessionsState) {
       const list = []
       const seen = new Set()
@@ -372,16 +448,16 @@ window.__ModuleLoader__.load({
     // -----------------------------------------------------------------------
     function makePlanCard(t) {
       return function PlanCard(props) {
-        const { phase, block, useProjection, approve, reject, open } = props
+        const { phase, block, useProjection, approve, reject, open, changeLeader } = props
         const [actionState, setActionState] = useState(null) // 'submitting' | 'submitted' | 'error'
         const [feedback, setFeedback] = useState('')
 
         const meta = phase === 'result' ? (block?.meta || {}) : (block?.args || {})
-        const plan = meta?.plan || (meta?.goal ? meta : null)
         const runId = meta?.runId || ''
-        const planHash = meta?.planHash || ''
         const proj = typeof useProjection === 'function' ? useProjection('overdrive') : null
         const liveRun = runId && proj?.runs ? proj.runs[runId] : null
+        const plan = liveRun?.plan || meta?.plan || (meta?.goal ? meta : null)
+        const planHash = liveRun?.planHash || meta?.planHash || ''
         const status = liveRun?.status || (meta?.ok === false ? 'INVALID' : 'AWAITING_APPROVAL')
 
         if (meta?.ok === false && Array.isArray(meta.errors)) {
@@ -422,7 +498,9 @@ window.__ModuleLoader__.load({
           if (!canAct || !approve) return
           setActionState('submitting')
           try {
-            await approve(runId, planHash)
+            const response = await approve(runId, planHash)
+            const result = response?.value || response
+            if (result?.kind === 'error') throw new Error(result.text)
             setActionState('submitted')
             setFeedback(t('submitted'))
           } catch (err) {
@@ -435,7 +513,9 @@ window.__ModuleLoader__.load({
           if (!canAct || !reject) return
           setActionState('submitting')
           try {
-            await reject(runId)
+            const response = await reject(runId)
+            const result = response?.value || response
+            if (result?.kind === 'error') throw new Error(result.text)
             setActionState('submitted')
             setFeedback('已拒绝')
           } catch (err) {
@@ -464,6 +544,7 @@ window.__ModuleLoader__.load({
               gap: 10,
             },
           },
+          h('small',{className:'od-card-label'}, 'DSH OVERDRIVE / EXECUTION PLAN'),
           // Header
           h(
             'div',
@@ -487,9 +568,26 @@ window.__ModuleLoader__.load({
             h('span', null, `主管: ${plan.leader?.provider || ''}/${plan.leader?.model || ''}`),
             h('span', null, `人数上限: ${plan.compute?.maxAgents ?? '-'}`),
             h('span', null, `并发上限: ${plan.compute?.maxConcurrency ?? '-'}`),
-            h('span', null, `Token 预算: ${estimate.estimatedTokenRange || plan.compute?.maxTokens || '-'}`),
+            h('span', null, `预计用量: ${estimate.estimatedTokenRange || '暂无估算'} tokens`),
+            h('span', null, `批准上限: ${plan.compute?.maxTokens ?? '-'} tokens`),
             h('span', null, `超时: ${plan.compute?.maxWallClockSec ?? '-'}s`),
           ),
+          h('div', null, '允许写入：', [...new Set(steps.flatMap(s => s.writeScope || []))].join('、') || '未声明写入范围'),
+          canAct && changeLeader && !liveRun?.compute?.actual?.dispatches && plan.policy?.allowedModels?.length > 1
+            ? h('label', null, '调整主管 ', h('select', {
+                value: plan.policy.allowedModels.findIndex(m => m.model === plan.leader.model && m.provider === plan.leader.provider),
+                onChange: async ev => {
+                  const index = ev.target.value
+                  setActionState('submitting')
+                  try {
+                    const answer = await changeLeader(runId, planHash, index)
+                    setFeedback(answer?.value?.text || answer?.text || '等待计划更新')
+                  } catch (err) {
+                    setFeedback(String(err?.message || err))
+                  } finally { setActionState(null) }
+                },
+              }, plan.policy.allowedModels.map((m, i) => h('option', { key: i, value: i }, m.provider + '/' + m.model))))
+            : null,
           // Step tree
           h(
             'div',
@@ -565,7 +663,7 @@ window.__ModuleLoader__.load({
                 onClick: onOpen,
                 style: btnStyle('default', false),
               },
-              t('openCenter'),
+              status === 'AWAITING_APPROVAL' ? '展开计划' : t('openCenter'),
             ),
             feedback ? h('span', { style: { fontSize: 12, color: TOKENS.muted } }, feedback) : null,
           ),
@@ -680,6 +778,9 @@ window.__ModuleLoader__.load({
                 )
               : null,
           ),
+          (run?.delivery?.artifacts || []).map(file => h(CopyText, {
+            key: file.path, label: '复制路径 · ' + file.name, text: file.path, success: '已复制项目内路径',
+          })),
           showReport && run?.delivery?.summary
             ? h(
                 'pre',
@@ -762,6 +863,13 @@ window.__ModuleLoader__.load({
     // -----------------------------------------------------------------------
     function AgentWindow({ run, stepDef, stepState, onRetry, onCancel, t }) {
       const [showPrompt, setShowPrompt] = useState(false)
+      const ticking = Boolean(stepState?.startedAt && !stepState.settledAt && ['DISPATCHED', 'RUNNING'].includes(stepState.status))
+      const [, refresh] = useState(0)
+      useEffect(() => {
+        if (!ticking) return
+        const timer = setInterval(() => refresh(n => n + 1), 1000)
+        return () => clearInterval(timer)
+      }, [ticking])
 
       if (!stepDef || !stepState) {
         return h(
@@ -773,7 +881,7 @@ window.__ModuleLoader__.load({
 
       const elapsed = stepState.startedAt && stepState.settledAt
         ? formatMs(stepState.settledAt - stepState.startedAt)
-        : '-'
+        : ticking ? formatMs(Date.now() - stepState.startedAt) : '-'
       const tokensIn = stepState.usage?.tokensIn || 0
       const tokensOut = stepState.usage?.tokensOut || 0
 
@@ -816,7 +924,7 @@ window.__ModuleLoader__.load({
           h('div', null, `开始: ${formatTime(stepState.startedAt)}`),
           h('div', null, `结束: ${formatTime(stepState.settledAt)}`),
           h('div', null, `耗时: ${elapsed}`),
-          h('div', null, `Token: in ${tokensIn} / out ${tokensOut}`),
+          h('div', null, stepState.usage ? `Token: in ${tokensIn} / out ${tokensOut}` : 'Token：尚未回报'),
           h('div', null, `尝试次数: ${stepState.attempts || 0}`),
           h('div', null, `写范围: ${(stepDef.writeScope || []).join(', ') || '只读'}`),
         ),
@@ -827,6 +935,12 @@ window.__ModuleLoader__.load({
           h('div', { style: { fontWeight: 600, marginBottom: 4 } }, '步骤任务'),
           h('div', { style: { color: TOKENS.muted, whiteSpace: 'pre-wrap' } }, stepDef.instruction),
         ),
+        ...(stepDef.dependsOn || []).map(id => {
+          const upstream = run.steps?.[id]
+          return h('details',{key:id},h('summary',null,'上游材料 · ' + (upstream?.title || id)),
+            (upstream?.outputs || []).length ? upstream.outputs.map(out => h('div',{key:out.artifactId || out.name},
+              h('strong',null,out.name),h('p',{style:{whiteSpace:'pre-wrap'}},out.inline || out.path))) : '等待上游提交产物')
+        }),
         // Error / Attention controls
         stepState.error
           ? h(
@@ -840,7 +954,9 @@ window.__ModuleLoader__.load({
                   color: TOKENS.danger,
                 },
               },
-              `${stepState.error.code || 'ERROR'}: ${stepState.error.message || ''}`,
+              stepState.error.code === 'STEP_OUTCOME_UNKNOWN'
+                ? '原调用结果尚未确认。请先核对已有产物，重跑本步可能再次计费。'
+                : `${stepState.error.code || 'ERROR'}: ${stepState.error.message || ''}`,
             )
           : null,
         (stepState.status === 'NEEDS_ATTENTION' || stepState.status === 'FAILED')
@@ -865,7 +981,7 @@ window.__ModuleLoader__.load({
                   onClick: () => onCancel?.(run.sessionId, run.runId),
                   style: btnStyle('danger', false),
                 },
-                t('cancel'),
+                '结束整个任务',
               ),
             )
           : null,
@@ -942,6 +1058,78 @@ window.__ModuleLoader__.load({
     // -----------------------------------------------------------------------
     // 5. CommandCenter (main panel, key: 'overdrive')
     // -----------------------------------------------------------------------
+    function savedPreference(key, fallback) {
+      try { return window.localStorage.getItem('overdrive.' + key) || fallback }
+      catch { return fallback }
+    }
+
+    function savePreference(key, value) {
+      try { window.localStorage.setItem('overdrive.' + key, value) } catch { /* Session-only preference. */ }
+    }
+
+    function playCue() {
+      try {
+        const audio = new AudioContext()
+        const tone = audio.createOscillator()
+        const gain = audio.createGain()
+        tone.frequency.setValueAtTime(520, audio.currentTime)
+        tone.frequency.exponentialRampToValueAtTime(780, audio.currentTime + 0.08)
+        gain.gain.setValueAtTime(0.025, audio.currentTime)
+        gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.1)
+        tone.connect(gain).connect(audio.destination)
+        tone.onended = () => audio.close().catch(() => {})
+        tone.start()
+        tone.stop(audio.currentTime + 0.11)
+      } catch { /* Sound is optional. */ }
+    }
+
+    const stageLabels = {
+      AWAITING_APPROVAL: ['执行计划', 'EXECUTION PLAN'], QUEUED: ['已批准 · 等待派发', 'AUTHORIZED'],
+      RUNNING: ['团队执行中', 'IN PROGRESS'], REVIEWING: ['正在复核', 'IN REVIEW'],
+      INTEGRATING: ['主管汇总中', 'INTEGRATION'], COMPLETED: ['交付完成', 'DELIVERY RECORD'],
+      FAILED: ['运行失败', 'EXECUTION FAILED'], NEEDS_ATTENTION: ['需要处理', 'ACTION REQUIRED'],
+      CANCELLED: ['任务已结束', 'CANCELLED'], PAUSED: ['任务已暂停', 'PAUSED'],
+    }
+
+    function DossierStage({ run, selected, selectStep, approve, changeLeader, close, t }) {
+      const [showReport, setShowReport] = useState(false)
+      const plan = run.plan && typeof run.plan === 'object' ? run.plan : {}
+      const steps = Array.isArray(plan.steps) ? plan.steps : []
+      const awaiting = run.status === 'AWAITING_APPROVAL'
+      const delivered = run.status === 'COMPLETED'
+      const working = steps.filter(s => run.steps?.[s.id]?.status === 'DISPATCHED')
+      const [phase, code] = stageLabels[run.status] || [run.status, 'RUN STATUS']
+      const label = run.mode === 'extreme' && awaiting ? '极致模式 · 等待审批' : phase
+      const resultStep = run.steps?.[run.delivery?.finalStepId]
+      const primary = resultStep?.outputs?.[0] || run.delivery?.artifacts?.[0]
+      const title = delivered ? primary?.name || plan.goal || '未命名交付' : plan.goal || '未命名任务'
+      const scopes = [...new Set(steps.flatMap(s => s.writeScope || []))]
+      const candidates = plan.policy?.allowedModels || []
+      const leader = plan.leader || {}
+      return h('section', {className:'od-stage', 'data-stage':run.status},
+        h('i', {className:'od-reticle', 'aria-hidden':true}),
+        h('span', {className:'od-label'}, code + ' / R' + (run.revision ?? 1)),
+        h('h2', null, title),
+        h('div', {className:'od-stats', role:'status'}, label,
+          working.length ? ' · ' + working.map(s => s.title || s.id).join('、') : ''),
+        awaiting && h('div', {className:'od-stats'}, '批准上限 ', plan.compute?.maxTokens ?? '-', ' tokens · 写入范围 ', scopes.join('、') || '未声明'),
+        awaiting && run.upgradeSummary && h('div', {className:'od-stats'}, run.upgradeSummary),
+        awaiting && candidates.length > 1 && !(run.compute?.actual?.dispatches > 0) && h('label', {className:'od-stats'}, '调整主管 ',
+          h('select', {value:candidates.findIndex(m => m.provider === leader.provider && m.model === leader.model),
+            onChange:e => changeLeader(e.target.value)}, candidates.map((m,i) => h('option',{key:i,value:i},m.provider + '/' + m.model)))),
+        h('div', {className:'od-roster', 'aria-label':'任务成员'}, steps.map(step => {
+          const model = run.steps?.[step.id]?.model || step.model
+          return h('button', {type:'button', key:step.id, className:'od-member',
+            title:step.title || step.id, 'aria-pressed':selected === step.id, onClick:() => selectStep(step.id)},
+            h('small', null, step.role === 'lead' ? '主管' : (step.title || step.id)), model?.model || '未指定')
+        })),
+        awaiting && h('button', {type:'button', className:'od-cta', 'data-action':'cc-approve', onClick:approve}, t('approve') + ' ↵'),
+        delivered && run.delivery?.summary && h('button', {type:'button', className:'od-cta', 'aria-expanded':showReport,
+          onClick:() => setShowReport(!showReport)}, showReport ? t('hideReport') : t('viewReport')),
+        delivered && showReport && h('div', {style:{whiteSpace:'pre-wrap',textAlign:'left',maxWidth:'74ch',overflowWrap:'anywhere'}},run.delivery.summary),
+        delivered && h('button',{type:'button',className:'od-member',onClick:close}, '收起工作台'))
+    }
+
     function makeCommandCenter(ctx, t) {
       return function CommandCenter(props) {
         const useSessions = props?.useSessions
@@ -954,6 +1142,9 @@ window.__ModuleLoader__.load({
         const [stepByRun, setStepByRun] = useState({})
         const [introActive, setIntroActive] = useState(false)
         const [cmdNotice, setCmdNotice] = useState('')
+        const [inspectingRun, setInspectingRun] = useState(null)
+        const [film, setFilm] = useState(() => savedPreference('film','light'))
+        const [sound, setSound] = useState(() => savedPreference('sound','off') === 'on')
 
         const activeRunId = requestedRunId || localSelectedRunId || runs[0]?.runId || null
         const activeRun = runs.find((r) => r.runId === activeRunId) || runs[0] || null
@@ -965,15 +1156,16 @@ window.__ModuleLoader__.load({
         // Play 700ms intro transition once per run (disabled if prefers-reduced-motion)
         useEffect(() => {
           if (!activeRun?.runId) return
-          if (prefersReducedMotion() || seenIntroRuns.has(activeRun.runId)) {
+          const cue = activeRun.runId + '/' + activeRun.revision + '/' + (activeRun.approval ? 'approved' : 'plan')
+          if (prefersReducedMotion() || seenIntroRuns.has(cue)) {
             setIntroActive(false)
             return
           }
-          seenIntroRuns.add(activeRun.runId)
+          seenIntroRuns.add(cue)
           setIntroActive(true)
           const timer = setTimeout(() => setIntroActive(false), 750)
           return () => clearTimeout(timer)
-        }, [activeRun?.runId])
+        }, [activeRun?.runId, activeRun?.revision, Boolean(activeRun?.approval)])
 
         const closePanel = () => {
           ctx.layout?.selectPanel?.(null)
@@ -989,12 +1181,14 @@ window.__ModuleLoader__.load({
           if (typeof document === 'undefined' || !document.addEventListener) return
           const onKeyDown = (ev) => {
             if (ev.key === 'Escape') {
-              closePanel()
+              if (ev.target?.closest?.('dialog[open]')) return
+              if (introActive) setIntroActive(false)
+              else closePanel()
             }
           }
           document.addEventListener('keydown', onKeyDown)
           return () => document.removeEventListener('keydown', onKeyDown)
-        }, [])
+        }, [introActive])
 
         const execCmd = async (sessionId, line) => {
           if (!ctx.remote?.commands?.execute) return
@@ -1040,7 +1234,8 @@ window.__ModuleLoader__.load({
             role: 'region',
             'aria-label': t('title'),
             'data-overdrive-panel': 'command-center',
-            className: introActive ? 'od-intro-anim' : undefined,
+            className: introActive ? 'od-archive-reveal' : undefined,
+            'data-film':film, 'data-extreme':String(activeRun?.mode === 'extreme'),
             style: {
               display: 'flex',
               flexDirection: 'column',
@@ -1055,30 +1250,26 @@ window.__ModuleLoader__.load({
               overflow: 'auto',
             },
           },
-          // Top header
-          h(
-            'header',
-            {
-              style: {
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 10,
-                paddingBottom: 10,
-                borderBottom: `1px solid ${TOKENS.border}`,
-                flexWrap: 'wrap',
-              },
-            },
-            h(
-              'div',
-              { style: { display: 'flex', alignItems: 'center', gap: 10 } },
-              h('h2', { style: { margin: 0, fontSize: 16 } }, t('title')),
-              activeRun ? h('span', { style: badgeStyle(statusColor(activeRun.status)) }, activeRun.status) : null,
-              activeRun ? h('span', { style: badgeStyle(activeRun.mode === 'extreme' ? TOKENS.warning : TOKENS.accent) }, `${activeRun.mode} v${activeRun.revision}`) : null,
-            ),
-            h(
-              'div',
-              { style: { display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' } },
+          h('header', {className:'od-mast'},
+            h('div',{className:'od-wordmark'},h('b',{'aria-hidden':true}),'DSH / OVERDRIVE'),
+            h('div',{className:'od-meta'},
+              h('button',{type:'button',style:btnStyle(), onClick:async e => {
+                const panel = e.currentTarget.closest('[data-overdrive-panel]')
+                try {
+                  if (document.fullscreenElement === panel) await document.exitFullscreen()
+                  else await panel.requestFullscreen()
+                } catch { setCmdNotice('当前宿主无法切换全屏，可继续在工作台查看。') }
+              }}, '切换全屏'),
+              h('button',{type:'button',style:btnStyle(), onClick:() => {
+                const next = film === 'dark' ? 'light' : 'dark'
+                setFilm(next)
+                savePreference('film',next)
+              }}, film === 'dark' ? '切换暖白' : '切换深色'),
+              h('button',{type:'button',style:btnStyle(),'aria-pressed':sound,onClick:() => {
+                setSound(!sound)
+                savePreference('sound',sound ? 'off' : 'on')
+                if (!sound) playCue()
+              }}, sound ? '音效开' : '音效关'),
               introActive
                 ? h(
                     'button',
@@ -1089,18 +1280,6 @@ window.__ModuleLoader__.load({
                       style: btnStyle('default', false),
                     },
                     t('skipTransition'),
-                  )
-                : null,
-              activeRun && activeRun.status === 'AWAITING_APPROVAL'
-                ? h(
-                    'button',
-                    {
-                      type: 'button',
-                      'data-action': 'cc-approve',
-                      onClick: () => execCmd(activeRun.sessionId, `/overdrive approve ${activeRun.runId} ${activeRun.planHash}`),
-                      style: btnStyle('primary', false),
-                    },
-                    t('approve'),
                   )
                 : null,
               activeRun && activeRun.mode === 'standard' && !['COMPLETED', 'FAILED', 'CANCELLED'].includes(activeRun.status)
@@ -1142,12 +1321,31 @@ window.__ModuleLoader__.load({
           cmdNotice
             ? h('div', { style: { fontSize: 12, color: TOKENS.muted } }, cmdNotice)
             : null,
+          activeRun && h(DossierStage, {key:activeRun.runId,run:activeRun,selected:selectedStepId,t,close:closePanel,
+            selectStep:id => { selectStep(id); setInspectingRun(activeRun.runId) },
+            approve:() => {
+              if (sound) playCue()
+              return execCmd(activeRun.sessionId, `/overdrive approve ${activeRun.runId} ${activeRun.planHash}`)
+            },
+            changeLeader:index => execCmd(activeRun.sessionId, `/overdrive leader ${activeRun.runId} ${activeRun.planHash} ${index}`),
+          }),
+          inspectingRun && inspectingRun === activeRun?.runId && h('dialog', {
+            className:'od-inspector', 'aria-label':selectedStepDef?.title || t('agentPane'),
+            ref:el => { if (el && !el.open) el.showModal() },
+            onClose:() => setInspectingRun(null),
+          },
+            h('button',{type:'button',className:'od-member',autoFocus:true,
+              onClick:e => e.currentTarget.closest('dialog').close()},'收起成员详情'),
+            h(AgentWindow,{key:selectedStepId,run:activeRun,stepDef:selectedStepDef,stepState:selectedStepState,t,
+              onRetry:(sid,rid,id) => { setInspectingRun(null); return execCmd(sid,`/overdrive retry ${rid} ${id}`) },
+              onCancel:(sid,rid) => { setInspectingRun(null); return execCmd(sid,`/overdrive cancel ${rid}`) },
+            })),
           // Main body: empty state vs 3-column workbench
           runs.length === 0
             ? h(
                 'div',
                 {
-                  'data-overdrive-empty': 'true',
+                  'data-overdrive-empty': 'true', className:'od-stage',
                   style: {
                     padding: 32,
                     textAlign: 'center',
@@ -1156,14 +1354,18 @@ window.__ModuleLoader__.load({
                     borderRadius: TOKENS.radiusMd,
                   },
                 },
-                t('emptyRuns'),
+                h('i', {className:'od-reticle', 'aria-hidden':true}),
+                h('span',{className:'od-label'}, 'EXECUTION PLAN'),
+                h('h2',null,'创建协作任务'),
+                h('p', null, '试一次双模型审稿。先看分工，批准后团队再执行。'),
+                h(CopyText, { success: '已复制，请粘贴到原对话生成待审批计划。', label: '复制双模型审稿示例', text: '请用 Overdrive 审稿：“本周活动周六结束，欢迎周日来参加。”让一位成员指出矛盾，另一位负责复核并给出修改稿。优先使用两个可用模型，只读，不改文件。请先提交计划供我审批。' }),
               )
             : h(
                 'div',
                 {
+                  className: 'od-workbench',
                   style: {
                     display: 'grid',
-                    gridTemplateColumns: '220px minmax(260px, 1fr) minmax(300px, 1.1fr)',
                     gap: 12,
                     flex: 1,
                     minHeight: 0,
@@ -1237,6 +1439,7 @@ window.__ModuleLoader__.load({
                         `${activeRun.error.code}: ${activeRun.error.message}`,
                       )
                     : null,
+                  h(Handoffs, { run: activeRun, selectStep }),
                   activeSteps.map((sDef) => {
                     const st = activeRun.steps?.[sDef.id] || { status: 'PENDING' }
                     const depth = depths.get(sDef.id) || 0
@@ -1737,6 +1940,7 @@ window.__ModuleLoader__.load({
       name: 'dsh-overdrive-client',
       inject: ['slots', 'locale', 'remote', 'remote.commands', 'layout', 'sessions', 'configForms'],
       apply(ctx) {
+        ensureStyles()
         if (typeof ctx.effect === 'function') {
           ctx.effect(() => {
             const offZh = ctx.locale.register(NS, 'zh', ZH)
@@ -1769,6 +1973,8 @@ window.__ModuleLoader__.load({
               inject: (sessionId) => ({
                 approve: (runId, planHash) =>
                   ctx.remote.commands.execute(sessionId, `/overdrive approve ${runId} ${planHash}`, []),
+                changeLeader: (runId, hash, index) =>
+                  ctx.remote.commands.execute(sessionId, `/overdrive leader ${runId} ${hash} ${index}`, []),
                 reject: (runId) =>
                   ctx.remote.commands.execute(sessionId, `/overdrive reject ${runId}`, []),
                 open: openCommandCenter,

@@ -1,4 +1,4 @@
-# DSH Overdrive (`dsh-overdrive` v0.5.0)
+# DSH Overdrive (`dsh-overdrive` v0.5.1)
 
 计划驱动、先审批后派发、独立上下文、多模型协作的 DeepSeek Harness (DSH) 双面插件。
 
@@ -16,6 +16,9 @@
 - **共享工作区 + 串行写**（`DECISIONS.md` #3）：带 `writeScope` 或写工具的步骤严格串行执行，只读步骤按 `maxConcurrency` 并发。
 - **单一事实源与检查点恢复**：每次状态变更将完整 `RunState` 快照写入 `plugin:overdrive/run` 会话记录，并投影到 `overdrive` key。进程重启后复用 `DONE` 步骤，已派发但结果未知的步骤标记 `NEEDS_ATTENTION`（`STEP_OUTCOME_UNKNOWN`）等待用户确认，不盲目重试。
 - **Command Center 与应用内 Agent 面板**（`DECISIONS.md` #1）：侧栏提供 `Overdrive` 全局面板，含跨会话任务列表、DAG 步骤树、应用内 Agent 面板（支持查看派发 Prompt 隔离视图）、计算账本（区分极致模式额外评审计算）、产物列表与日志。
+- **技术档案式工作台**：内置暖白与深色两套主题（无外部图片/字体/音频素材），可切换全屏、可跳过转场；合成音效默认关闭。
+- **审批舞台与成员抽屉**：审批时在画面中央集中展示任务名、参与模型、写入范围与 Token 上限；点击成员名打开详情抽屉，查看上游材料与交付产物；审批前可直接更换主管（生成新 revision，旧审批失效）。
+- **步骤交接**：展示谁在等谁、上游产出了哪些文件；点击交接直接跳到对应步骤。
 - **预算硬约束**（`DECISIONS.md` #4）：默认上限 `4` 人、并发 `2`、单 run `200,000` tokens、`1800s`；超限时中止调度并记录 `BUDGET_EXCEEDED`。
 - **可视化设置**：设置弹窗的「Overdrive 设置」分区与「插件 → Overdrive → 配置」共用一张表单，可调整全部运行上限；保存后只影响新计划，运行中的任务按已批准计划继续。
 
@@ -113,6 +116,7 @@ Desktop profile（`~/.dsh/profiles/desktop`）由 Electron 应用独占，CLI �
 - `/overdrive status [runId]`：查看 Markdown 状态摘要。
 - `/overdrive retry <runId> <stepId>`：用户确认后重跑 `NEEDS_ATTENTION` / `FAILED` 步骤。
 - `/overdrive upgrade <runId>`：升级为极致模式（生成新 revision 并插入独立评审步骤，需重新审批）。
+- `/overdrive leader <runId> <planHash> <index>`：审批前更换主管（更新最终交付步骤，生成新 revision，旧审批失效）。
 - `/overdrive list`：列出当前会话的所有 Overdrive 任务。
 
 ---

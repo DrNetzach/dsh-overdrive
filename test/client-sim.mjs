@@ -243,6 +243,8 @@ ok('all client slots and locale dictionaries register cleanly')
   )
   const text = collectText(tree)
   assert.ok(text.includes(planBasic.goal), 'PlanCard displays plan goal')
+  assert.ok(text.includes('批准上限') && text.includes('预计用量'))
+  assert.ok(text.includes('未声明写入范围'))
   assert.ok(text.includes('draft'), 'PlanCard displays step ids')
   assert.ok(text.includes('summarize'), 'PlanCard displays lead step')
 
@@ -319,6 +321,7 @@ ok('all client slots and locale dictionaries register cleanly')
   )
   assert.ok(findAll(emptyTree, (n) => n.props?.['data-overdrive-empty'] === 'true').length === 1)
   ok('CommandCenter renders empty state cleanly')
+  assert.ok(collectText(emptyTree).includes('复制双模型审稿示例'))
 }
 
 // Test CommandCenter multi-run isolation, AgentWindow, Compute Ledger, Close
@@ -405,6 +408,13 @@ ok('all client slots and locale dictionaries register cleanly')
     'cc-multi',
   )
   assert.ok(findAll(ccTree, (n) => n.props?.['data-agent-window'] === 'od-run-1:draft').length === 1)
+  const handoff = findAll(ccTree, n => n.type === 'button' && collectText(n).includes('上游已完成'))[0]
+  assert.ok(handoff && collectText(handoff).includes('points.md'))
+  handoff.props.onClick()
+  const afterHandoff = renderTree(fakeReact.createElement(mainSlot.component, {
+    useSessions: sel => sel(sessionsState),
+  }), fakeReact, 'cc-multi')
+  assert.equal(findAll(afterHandoff, n => n.props?.['data-agent-window'] === 'od-run-1:summarize').length, 1)
 
   // Switch to run2 -> AgentWindow must show run2's step, NOT run1's step
   run2Btn.props.onClick()
@@ -418,11 +428,56 @@ ok('all client slots and locale dictionaries register cleanly')
   assert.ok(findAll(ccTree, (n) => n.props?.['data-agent-window'] === 'od-run-2:analyze').length === 1)
   assert.ok(collectText(ccTree).includes('overdrive.extraCompute'), 'extreme mode highlights extra compute in ledger')
 
+  const renderCenter = () => renderTree(fakeReact.createElement(mainSlot.component, {
+    useSessions: sel => sel(sessionsState),
+  }), fakeReact, 'cc-multi')
+  const member = findAll(ccTree, n => n.props?.className === 'od-member' && n.props?.title)[0]
+  member.props.onClick()
+  const drawer = findAll(renderCenter(), n => n.type === 'dialog')[0]
+  assert.ok(drawer, 'selecting a roster member opens the step inspector')
+  drawer.props.onClose()
+  const theme = findAll(ccTree, n => n.type === 'button' && collectText(n) === '切换深色')[0]
+  theme.props.onClick()
+  assert.equal(renderCenter().props['data-film'], 'dark')
+  const stage = findAll(ccTree, n => n.props?.['data-stage'])[0]
+  assert.equal(stage.props['data-stage'], run2.status)
+  assert.equal(findAll(stage, n => n.props?.['data-action'] === 'cc-approve').length, 0)
   // Close panel button calls layout.selectPanel(null)
   const closeBtn = findAll(ccTree, (n) => n.type === 'button' && n.props['data-action'] === 'cc-close')[0]
   closeBtn.props.onClick()
   assert.equal(selectedPanels.at(-1), null)
   ok('CommandCenter isolates AgentWindows across runs, renders extreme ledger, and closes cleanly')
+}
+
+// Legacy runs (probe records without plan.steps) must not crash the dossier stage
+{
+  const legacyRun = {
+    runId: 'od-legacy',
+    sessionId: 'sess-legacy',
+    updatedAt: 1,
+    status: 'AWAITING_APPROVAL',
+    mode: 'standard',
+    revision: 1,
+    planHash: 'sha256:legacy',
+    plan: { goal: 'legacy probe plan' },
+    steps: {},
+    logs: [],
+  }
+  const legacyState = {
+    projectionsBySession: {
+      'sess-legacy': { values: { overdrive: { runs: { 'od-legacy': legacyRun } } } },
+    },
+  }
+  const legacyTree = renderTree(
+    fakeReact.createElement(mainSlot.component, {
+      useSessions: (sel) => sel(legacyState),
+    }),
+    fakeReact,
+    'cc-legacy',
+  )
+  assert.ok(collectText(legacyTree).includes('legacy probe plan'))
+  assert.equal(findAll(legacyTree, (n) => n.props?.['data-stage'])[0].props['data-stage'], 'AWAITING_APPROVAL')
+  ok('CommandCenter tolerates legacy runs without plan.steps')
 }
 
 // Settings section and Plugins row config
